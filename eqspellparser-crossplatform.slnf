@@ -1,0 +1,9 @@
+{
+  "solution": {
+    "path": "eqspellparser.sln",
+    "projects": [
+      "core\\EQSpellParser.csproj",
+      "parser\\parser.csproj"
+    ]
+  }
+}

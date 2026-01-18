@@ -2,11 +2,11 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Net;
+using System.Net.Http;
 using System.Text;
-// Launchpad files are all LZMA compressed. I've included it as binary for easier building of this project.
-// SevenZip (lzma.dll) is compiled from v9.20 of the LZMA SDK http://www.7-zip.org/sdk.html
-using SevenZip;
 using System.Globalization;
+// Launchpad files are all LZMA compressed. Using LZMA-SDK for cross-platform LZMA support.
+using SevenZip.Compression.LZMA;
 
 
 namespace EQSpellParser
@@ -107,29 +107,47 @@ namespace EQSpellParser
             DownloadFile(url, saveToPath);
         }
 
+        private static readonly HttpClient httpClient = new HttpClient();
+
+        static LaunchpadPatcher()
+        {
+            httpClient.DefaultRequestHeaders.Add("User-Agent", "Quicksilver Player/1.0.3.183");
+        }
+
         public static void DownloadFile(string url, string saveToPath)
         {
             Console.Error.WriteLine("=> " + url);
 
-            using (WebClient web = new WebClient())
+            using (var request = new HttpRequestMessage(HttpMethod.Get, url))
             {
-                web.Headers["User-Agent"] = "Quicksilver Player/1.0.3.183";
-                web.Proxy = null;
-                byte[] data = web.DownloadData(url);
+                var response = httpClient.Send(request);
+                response.EnsureSuccessStatusCode();
+
+                byte[] data;
+                using (var memStream = new MemoryStream())
+                {
+                    response.Content.ReadAsStream().CopyTo(memStream);
+                    data = memStream.ToArray();
+                }
+
                 Stream inStream = new MemoryStream(data);
                 File.Delete(saveToPath);
+                string lastModified = null;
+                if (response.Content.Headers.LastModified.HasValue)
+                    lastModified = response.Content.Headers.LastModified.Value.ToString();
+
                 using (FileStream outStream = new FileStream(saveToPath, FileMode.Create))
                 {
                     // Launchpad files are LZMA compressed
                     Decompress(inStream, outStream);
-                    Console.Error.WriteLine("   {2} [{0:#,#} bytes] {1}", outStream.Length, web.ResponseHeaders["Last-Modified"], saveToPath);
+                    Console.Error.WriteLine("   {2} [{0:#,#} bytes] {1}", outStream.Length, lastModified, saveToPath);
                     Console.Error.WriteLine();
                 }
 
                 // this timestamp may be different than what was reported in the manifest
-                DateTime lastMod;
-                if (DateTime.TryParse(web.ResponseHeaders["Last-Modified"], CultureInfo.InvariantCulture, DateTimeStyles.None, out lastMod))
+                if (response.Content.Headers.LastModified.HasValue)
                 {
+                    var lastMod = response.Content.Headers.LastModified.Value.UtcDateTime;
                     File.SetCreationTime(saveToPath, lastMod);
                     File.SetLastWriteTimeUtc(saveToPath, lastMod);
                 }
@@ -138,18 +156,21 @@ namespace EQSpellParser
 
         private static void Decompress(Stream inStream, Stream outStream)
         {
+            // LZMA file format: 5-byte properties header, 8-byte uncompressed size (little-endian), then compressed data
             byte[] properties = new byte[5];
             if (inStream.Read(properties, 0, 5) != 5)
                 throw new Exception("Input .lzma is too short");
 
-            SevenZip.Compression.LZMA.Decoder decoder = new SevenZip.Compression.LZMA.Decoder();
+            var decoder = new SevenZip.Compression.LZMA.Decoder();
             decoder.SetDecoderProperties(properties);
+
             long outSize = 0;
             for (int i = 0; i < 8; i++)
             {
                 int v = inStream.ReadByte();
                 outSize |= ((long)(byte)v) << (8 * i);
             }
+
             long compressedSize = inStream.Length - inStream.Position;
             decoder.Code(inStream, outStream, compressedSize, outSize, null);
         }

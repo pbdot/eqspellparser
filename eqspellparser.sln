@@ -1,13 +1,13 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-# Visual Studio 15
-VisualStudioVersion = 15.0.28010.2048
+# Visual Studio 17
+VisualStudioVersion = 17.0.31903.59
 MinimumVisualStudioVersion = 10.0.40219.1
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "winparser", "winparser\winparser.csproj", "{9A9EA13B-9C47-42E8-9614-EF6F17AB4EB6}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "winparser", "winparser\winparser.csproj", "{9A9EA13B-9C47-42E8-9614-EF6F17AB4EB6}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "parser", "parser\parser.csproj", "{4A089EA1-E6DB-478F-8D00-24BD4BF8CC9B}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "parser", "parser\parser.csproj", "{4A089EA1-E6DB-478F-8D00-24BD4BF8CC9B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EQSpellParser", "core\EQSpellParser.csproj", "{64207F72-0AF8-4852-AA38-AF0B072D4C24}"
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "EQSpellParser", "core\EQSpellParser.csproj", "{64207F72-0AF8-4852-AA38-AF0B072D4C24}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
